@@ -5,6 +5,7 @@ import cors from "cors";
 import cookieParser from "cookie-parser";
 import { authRouter } from "./modules/auth/auth.routes";
 import { errorHandler } from "./middleware/errorHandler";
+import { verifyOrigin } from "./middleware/verifyorigin";
 
 export function buildApp(){
     const app=express();
@@ -16,6 +17,7 @@ export function buildApp(){
     app.use(express.json({limit:"10kb"}));
 
     app.use(cookieParser());
+    app.use(verifyOrigin);
 
     app.get("/health",(_req,res)=>{
         res.json({ok:true})

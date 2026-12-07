@@ -2,6 +2,7 @@ import { AppError } from "../../errors/AppError";
 import { hashPassword, verifyPassword, getDummyHash } from "./password.service";
 import { createUser, emailExists, findByEmail } from "./user.store";
 import { toPublicUser, type PublicUser } from "../../types/user";
+import { logger } from "../../lib/logger";
 
 export async function registerUser(email: string, password: string, name: string): Promise<PublicUser> {
   if (await emailExists(email)) {
@@ -20,6 +21,7 @@ export async function loginUser(email: string, password: string): Promise<Public
     : await verifyPassword(await getDummyHash(), password); // constant-time cover for "no such user"
 
   if (!user || !isValid) {
+    logger.warn({ email }, "login failed");
     throw new AppError(401, "Invalid email or password"); // identical message, both paths
   }
 

@@ -4,6 +4,7 @@ import type { Role } from "../../types/user";
 import crypto from "crypto";
 import { redis } from "../../lib/redis";
 import { AppError } from "../../errors/AppError";
+import { logger } from "../../lib/logger";
 const secretkey=new TextEncoder().encode(env.JWT_ACCESS_SECRET);
 const REFRESH_TTL_SECONDS = 7 * 24 * 60 * 60;
 export interface AccessTokenPayload extends JWTPayload {
@@ -83,7 +84,10 @@ export async function rotateRefreshToken(oldToken:string):Promise<{userId:string
     if(!raw){
         // A tombstone means this token was already used, so this is a replay
         const reusedFamilyId=await redis.get(`refresh:used:${hash}`);
-        if(reusedFamilyId) await revokeFamily(reusedFamilyId);
+        if(reusedFamilyId){
+            logger.warn({familyId:reusedFamilyId},"refresh token reuse detected — family revoked");
+            await revokeFamily(reusedFamilyId);
+        }
         throw sessionExpired();
     }
 
