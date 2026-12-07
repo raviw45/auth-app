@@ -4,7 +4,7 @@ export async function hashPassword(plain:string):Promise<string>{
         type:argon2.argon2id,
         hashLength:32,
         timeCost:3,
-        memoryCost:4096,
+        memoryCost:4096,   // = 4 MiB
         parallelism:1
     });
 }
@@ -17,3 +17,9 @@ export async function verifyPassword(hash:string,plain:string):Promise<boolean>{
    }
 }
 
+
+let dummyHashPromise: Promise<string> | null = null;
+export function getDummyHash(): Promise<string> {
+  dummyHashPromise ??= hashPassword(crypto.randomUUID());
+  return dummyHashPromise;
+}

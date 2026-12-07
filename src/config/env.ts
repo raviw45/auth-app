@@ -5,6 +5,7 @@ const schema=z.object({
     NODE_ENV:z.enum(["development","qa","production"]).default("development"),
     PORT:z.coerce.number().int().positive().default(8080),
     REDIS_URL:z.string().url(),
+    DATABASE_URL:z.string().url(),
     JWT_ACCESS_SECRET:z.string().min(32),
     COOKIE_SECURE:z.enum(["true","false"]).transform((val)=>val==="true").default(false),
     CLIENT_ORIGIN:z.string().url()

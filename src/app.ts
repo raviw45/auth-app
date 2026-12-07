@@ -3,6 +3,8 @@ import helmet from "helmet";
 import { env } from "./config/env";
 import cors from "cors";
 import cookieParser from "cookie-parser";
+import { authRouter } from "./modules/auth/auth.routes";
+import { errorHandler } from "./middleware/errorHandler";
 
 export function buildApp(){
     const app=express();
@@ -18,6 +20,9 @@ export function buildApp(){
     app.get("/health",(_req,res)=>{
         res.json({ok:true})
     })
+    app.use("/auth", authRouter);
+
+    app.use(errorHandler); // must be last
 
     return app;
 }

@@ -6,3 +6,8 @@ export type User={
 }
 
 export type PublicUser=Omit<User,"passwordHash">;
+
+export function toPublicUser(user: User): PublicUser {
+  const { passwordHash, ...rest } = user;
+  return rest;
+}

@@ -2,5 +2,20 @@ services:
   redis:
     image: redis:7-alpine
     ports:
-      - "127.0.0.1:6379:6379"   # bound to loopback, NOT 0.0.0.0
+      - "127.0.0.1:6379:6379"
     restart: unless-stopped
+
+  postgres:
+    image: postgres:16-alpine
+    ports:
+      - "127.0.0.1:5432:5432"
+    environment:
+      POSTGRES_USER: authapp
+      POSTGRES_PASSWORD: authapp_dev_only
+      POSTGRES_DB: authapp
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    restart: unless-stopped
+
+volumes:
+  pgdata:
