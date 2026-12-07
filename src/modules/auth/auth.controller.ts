@@ -1,14 +1,22 @@
 import type { Request, Response, NextFunction } from "express";
 import { loginUser, registerUser } from "./auth.service";
-import { signAccessToken } from "./token.service";
-import { setAccessTokenCookie, clearAccessTokenCookie } from "./cookies";
+import type { PublicUser } from "../../types/user";
+import { createRefreshSession, signAccessToken } from "./token.service";
+import { setAccessTokenCookie, clearAccessTokenCookie, setRefreshTokenCookie } from "./cookies";
+
+// Both tokens are created before either cookie is set, so a failure sets neither
+async function startSession(res: Response, user: PublicUser) {
+  const accessToken = await signAccessToken({sub:user.id,email:user.email,role:user.role});
+  const { token: refreshToken } = await createRefreshSession(user.id);
+  setAccessTokenCookie(res, accessToken);
+  setRefreshTokenCookie(res, refreshToken);
+}
 
 export async function register(req: Request, res: Response, next: NextFunction) {
   try {
     const { email, password, name } = req.body;
     const user = await registerUser(email, password, name);
-    const token = await signAccessToken({sub:user.id,email:user.email,role:user.role});
-    setAccessTokenCookie(res, token);
+    await startSession(res, user);
     res.status(201).json(user);
   } catch (err) {
     next(err);
@@ -19,8 +27,7 @@ export async function login(req: Request, res: Response, next: NextFunction) {
   try {
     const { email, password } = req.body;
     const user = await loginUser(email, password);
-    const token = await signAccessToken({sub:user.id,email:user.email,role:user.role});
-    setAccessTokenCookie(res, token);
+    await startSession(res, user);
     res.status(200).json(user);
   } catch (err) {
     next(err);

@@ -22,3 +22,8 @@ export async function createUser(email:string,passwordHash:string,name:string):P
         data:{email:email.toLowerCase(),passwordHash,name}
     });
 }
+
+
+export async function findById(id: string): Promise<User | null> {
+    return prisma.user.findUnique({ where: { id } });
+ }
