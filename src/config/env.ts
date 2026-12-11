@@ -8,7 +8,9 @@ const schema=z.object({
     DATABASE_URL:z.string().url(),
     JWT_ACCESS_SECRET:z.string().min(32),
     COOKIE_SECURE:z.enum(["true","false"]).transform((val)=>val==="true").default(false),
-    CLIENT_ORIGIN:z.string().url()
+    CLIENT_ORIGIN:z.string().url(),
+    APP_APEX: z.string().min(1),   // e.g. "localhost" — no port; req.hostname strips it already
+    AUTH_HOST: z.string().min(1),  // e.g. "auth.localhost"
 })
 
 const parsed=schema.safeParse(process.env);

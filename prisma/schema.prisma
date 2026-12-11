@@ -12,17 +12,105 @@ datasource db {
   provider = "postgresql"
 }
 
+enum OrgType{
+    AGENCY
+    BRANCH
+    SUBAGENCY
+}
+
+enum OrgRole {
+    OWNER
+    ADMIN
+    MANAGER
+    MEMBER
+}
+
 enum Role {
+    SUPER_ADMIN
     USER
     ADMIN
 }
 
+enum MemberScope{
+    SUBTREE
+    NODE
+}
+
+enum DomainStatus{
+    PENDING
+    VERIFIED
+}
+
 model User{
-    id String @id @default(uuid())
-    name String
-    email String @unique
+    id           String   @id @default(uuid())
+    name         String
+    email        String   @unique
     passwordHash String
-    role Role @default(USER)
+    role         Role     @default(USER)
+    memberships  Membership[]   // NEW
 
     @@map("users")
+}
+
+
+model Organization {
+    id           String         @id @default(uuid())
+    type         OrgType
+    name         String
+    slug         String         @unique
+    parentId     String?
+    parent       Organization?  @relation("Tree", fields: [parentId], references: [id])
+    children     Organization[] @relation("Tree")
+    path         String         @unique
+    depth        Int
+    rootOrgId    String
+    isWhiteLabel Boolean        @default(false)
+
+    branding    Branding?
+    domains     Domain[]
+    memberships Membership[]
+
+    @@index([path])
+    @@index([rootOrgId])
+    @@map("organizations")
+}
+
+
+model Membership {
+    id     String      @id @default(uuid())
+    userId String
+    orgId  String
+    role   OrgRole
+    scope  MemberScope @default(SUBTREE)
+
+    user User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+    org  Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+
+    @@unique([userId, orgId])
+    @@map("memberships")
+}
+
+
+model Domain {
+    id       String       @id @default(uuid())
+    orgId    String
+    hostname String       @unique
+    status   DomainStatus @default(PENDING)
+    txtToken String       @default(uuid())
+
+    org Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+
+    @@map("domains")
+}
+
+model Branding {
+    id      String  @id @default(uuid())
+    orgId   String  @unique
+    logoUrl String?
+    primary String?
+    appName String?
+
+    org Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+
+    @@map("brandings")
 }

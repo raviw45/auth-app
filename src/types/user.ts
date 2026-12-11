@@ -1,4 +1,4 @@
-export type Role = "USER" | "ADMIN";
+export type Role = "SUPER_ADMIN" | "USER" | "ADMIN";
 
 export type User={
     id:string;
