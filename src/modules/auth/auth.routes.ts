@@ -3,7 +3,7 @@ import { validate } from "../../middleware/validate";
 import { authenticate } from "../../middleware/authenticate";
 import { authLimiter, strictAuthLimiter } from "../../middleware/rateLimit";
 import { registerSchema, loginSchema } from "./auth.schema";
-import { register, login, me, logout, refresh, callback } from "./auth.controller";
+import { register, login, me, logout, refresh, callback, logoutAll } from "./auth.controller";
 
 export const authRouter = Router();
 
@@ -15,3 +15,4 @@ authRouter.get("/callback", callback); // tenant hosts only: redeems the login h
 authRouter.post("/refresh", refresh); // no authenticate: uses the refresh cookie
 authRouter.get("/me", authenticate, me);
 authRouter.post("/logout", logout);
+authRouter.post("/logout-all", authenticate, logoutAll);

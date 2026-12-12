@@ -11,10 +11,12 @@ import { findMembershipsWithPath } from "../org/membership.store";
 import { buildOrigin, findOrgById, resolvePrimaryHost } from "../org/org.store";
 import { createHandoffCode, exchangeHandoffCode } from "./handoff.service";
 import type { OrgRole } from "../../types/org";
+import { getSessionVersion, revokeAllUsersSessions } from "./session.service";
 
 // Both tokens are created before either cookie is set, so a failure sets neither
 async function startSession(res: Response, user: PublicUser, orgId: string, orgRole: OrgRole) {
-  const accessToken = await signAccessToken({ sub: user.id, email: user.email, role: user.role, org: orgId, orgRole });
+  const sv=await getSessionVersion(user.id);
+  const accessToken = await signAccessToken({ sub: user.id, email: user.email, role: user.role, org: orgId, orgRole,sv });
   const { token: refreshToken } = await createRefreshSession(user.id, orgId);
   setAccessTokenCookie(res, accessToken);
   setRefreshTokenCookie(res, refreshToken);
@@ -107,8 +109,10 @@ export async function refresh(req: Request, res: Response, next: NextFunction) {
     const orgRole = effectiveRole(req.tenant.path, await findMembershipsWithPath(userId));
     if (!orgRole) throw new AppError(401, "Not authenticated");
 
+
+    const sv=await getSessionVersion(user.id);
     // Sign from the stored user so role and email changes take effect
-    const accessToken = await signAccessToken({ sub: user.id, email: user.email, role: user.role, org: orgId, orgRole });
+    const accessToken = await signAccessToken({ sub: user.id, email: user.email, role: user.role, org: orgId, orgRole,sv });
     setAccessTokenCookie(res, accessToken);
     setRefreshTokenCookie(res, newRefreshToken);
     res.status(200).json(toPublicUser(user));
@@ -134,4 +138,16 @@ export async function logout(req: Request, res: Response) {
   clearAccessTokenCookie(res);
   clearRefreshTokenCookie(res);
   res.status(204).send();
+}
+
+
+export async function logoutAll(req:Request,res:Response,next:NextFunction){
+    try {
+        await revokeAllUsersSessions(req.user!.sub,"User requested logout everywhere!");
+        clearAccessTokenCookie(res);
+        clearRefreshTokenCookie(res);
+        res.status(204).send();
+    } catch (error) {
+        next(error);
+    }
 }

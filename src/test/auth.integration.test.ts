@@ -158,6 +158,42 @@ describe("refresh token reuse detection", () => {
   });
 });
 
+describe("logout everywhere", () => {
+  beforeEach(async () => {
+    await seedTenants();
+  });
+
+  it("kills the access and refresh tokens of every session", async () => {
+    // Two sessions, as if from two devices
+    const laptop = await signIn();
+    const phone = await signIn();
+    await get("/auth/me", ACME).set("Cookie", cookieHeader(phone)).expect(200);
+
+    await post("/auth/logout-all", ACME).set("Cookie", cookieHeader(laptop)).expect(204);
+
+    // Access tokens: both are rejected, including the session that did not call logout-all
+    await get("/auth/me", ACME).set("Cookie", cookieHeader(laptop)).expect(401);
+    await get("/auth/me", ACME).set("Cookie", cookieHeader(phone)).expect(401);
+
+    // Refresh tokens: neither can mint a new access token
+    await post("/auth/refresh", ACME).set("Cookie", refreshCookie(laptop)).expect(401);
+    await post("/auth/refresh", ACME).set("Cookie", refreshCookie(phone)).expect(401);
+  });
+
+  it("still allows logging in again afterwards", async () => {
+    const before = await signIn();
+    await post("/auth/logout-all", ACME).set("Cookie", cookieHeader(before)).expect(204);
+
+    const after = await signIn();
+
+    await get("/auth/me", ACME).set("Cookie", cookieHeader(after)).expect(200);
+  });
+
+  it("requires authentication", async () => {
+    await post("/auth/logout-all", ACME).expect(401);
+  });
+});
+
 describe("request protection", () => {
   it("rejects a login without an Origin header with 403", async () => {
     await request(app).post("/auth/login").set("Host", AUTH).send(credentials).expect(403);

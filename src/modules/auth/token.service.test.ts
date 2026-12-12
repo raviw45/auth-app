@@ -5,7 +5,7 @@ import { signAccessToken, verifyAccessToken } from "./token.service";
 // token.service imports the Redis client; access tokens never use it
 vi.mock("../../lib/redis", () => ({ redis: {} }));
 
-const payload = { sub: "user-123", email: "user@example.com", role: "USER" as const, org: "org-1", orgRole: "ADMIN" as const };
+const payload = { sub: "user-123", email: "user@example.com", role: "USER" as const, org: "org-1", orgRole: "ADMIN" as const, sv: 0 };
 
 afterEach(() => {
   vi.useRealTimers();

@@ -8,12 +8,16 @@ import { logger } from "../../lib/logger";
 import { OrgRole } from "../../types/org";
 const secretkey=new TextEncoder().encode(env.JWT_ACCESS_SECRET);
 const REFRESH_TTL_SECONDS = 7 * 24 * 60 * 60;
+
+// Index of every refresh family a user owns, so all of them can be revoked at once
+export const userSessionsKey = (userId: string) => `user:sessions:${userId}`;
 export interface AccessTokenPayload extends JWTPayload {
     sub:string;
     email:string;
     role:Role;
     org:string;
-    orgRole:OrgRole
+    orgRole:OrgRole;
+    sv:number;
 }
 
 export async function signAccessToken(payload:AccessTokenPayload):Promise<string>{
@@ -55,6 +59,8 @@ export async function createRefreshSession(userId:string,orgId:string):Promise<{
         .multi()
         .set(`refresh:${hash}`,JSON.stringify({userId,orgId,familyId,createdAt:Date.now()}),"EX",REFRESH_TTL_SECONDS)
         .set(`family:${familyId}`,hash,"EX",REFRESH_TTL_SECONDS)
+        .sadd(userSessionsKey(userId),familyId)
+        .expire(userSessionsKey(userId),REFRESH_TTL_SECONDS)
         .exec();
 
     // exec() does not reject when a command inside the transaction fails
