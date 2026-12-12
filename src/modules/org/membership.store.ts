@@ -1,6 +1,7 @@
 import { AppError } from "../../errors/AppError";
 import { prisma } from "../../lib/prisma";
 import { MemberScope, OrgRole } from "../../types/org";
+import { MembershipGrant } from "./authorize";
 import { findOrgById } from "./org.store";
 
 export async function assignMembership(
@@ -33,4 +34,23 @@ export async function assignMembership(
             role,
             scope
         }})
+    }
+
+
+
+    export async function findMembershipsWithPath(userId:string):
+    Promise<MembershipGrant[]>
+    {
+        const memberships=await prisma.membership.findMany({
+            where:{userId},
+            include:{org:{select:{path:true,depth:true}}}
+        })
+
+        return memberships.map((m)=>({
+            orgId:m.orgId,
+            scope:m.scope,
+            role:m.role,
+            depth:m.org.depth,
+            orgPath: m.org.path,
+        }))
     }

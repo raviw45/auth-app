@@ -11,6 +11,8 @@ const schema=z.object({
     CLIENT_ORIGIN:z.string().url(),
     APP_APEX: z.string().min(1),   // e.g. "localhost" — no port; req.hostname strips it already
     AUTH_HOST: z.string().min(1),  // e.g. "auth.localhost"
+    PUBLIC_SCHEME: z.enum(["http", "https"]).default("http"),
+    PUBLIC_PORT: z.string().default(""),
 })
 
 const parsed=schema.safeParse(process.env);

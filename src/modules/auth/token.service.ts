@@ -5,12 +5,15 @@ import crypto from "crypto";
 import { redis } from "../../lib/redis";
 import { AppError } from "../../errors/AppError";
 import { logger } from "../../lib/logger";
+import { OrgRole } from "../../types/org";
 const secretkey=new TextEncoder().encode(env.JWT_ACCESS_SECRET);
 const REFRESH_TTL_SECONDS = 7 * 24 * 60 * 60;
 export interface AccessTokenPayload extends JWTPayload {
     sub:string;
     email:string;
     role:Role;
+    org:string;
+    orgRole:OrgRole
 }
 
 export async function signAccessToken(payload:AccessTokenPayload):Promise<string>{
@@ -42,7 +45,7 @@ export function hashRefreshToken(token:string):string{
 }
 
 
-export async function createRefreshSession(userId:string):Promise<{token:string,familyId:string}>{
+export async function createRefreshSession(userId:string,orgId:string):Promise<{token:string,familyId:string}>{
     const familyId=crypto.randomUUID();
     const token=generateRefreshToken();
     const hash=hashRefreshToken(token);
@@ -50,7 +53,7 @@ export async function createRefreshSession(userId:string):Promise<{token:string,
     // MULTI writes both keys together
     const results=await redis
         .multi()
-        .set(`refresh:${hash}`,JSON.stringify({userId,familyId,createdAt:Date.now()}),"EX",REFRESH_TTL_SECONDS)
+        .set(`refresh:${hash}`,JSON.stringify({userId,orgId,familyId,createdAt:Date.now()}),"EX",REFRESH_TTL_SECONDS)
         .set(`family:${familyId}`,hash,"EX",REFRESH_TTL_SECONDS)
         .exec();
 
@@ -73,7 +76,7 @@ export async function revokeFamily(familyId:string):Promise<void>{
 }
 
 
-export async function rotateRefreshToken(oldToken:string):Promise<{userId:string,familyId:string,token:string}>{
+export async function rotateRefreshToken(oldToken:string):Promise<{userId:string,orgId:string,familyId:string,token:string}>{
     // One message for replayed, expired and unknown tokens
     const sessionExpired=()=>new AppError(401,"Session expired, please log in again");
 
@@ -91,7 +94,7 @@ export async function rotateRefreshToken(oldToken:string):Promise<{userId:string
         throw sessionExpired();
     }
 
-    const {userId,familyId,createdAt}=JSON.parse(raw) as {userId:string,familyId:string,createdAt:number};
+    const {userId,orgId,familyId,createdAt}=JSON.parse(raw) as {userId:string,orgId:string,familyId:string,createdAt:number};
 
     // Absolute cap: rotation never extends a session past its original login
     if(Date.now()-createdAt>REFRESH_TTL_SECONDS*1000){
@@ -106,7 +109,7 @@ export async function rotateRefreshToken(oldToken:string):Promise<{userId:string
         .multi()
         .set(`refresh:used:${hash}`,familyId,"EX",REFRESH_TTL_SECONDS)
         // Keep the original createdAt; the absolute cap depends on it
-        .set(`refresh:${newHash}`,JSON.stringify({userId,familyId,createdAt}),"EX",REFRESH_TTL_SECONDS)
+        .set(`refresh:${newHash}`,JSON.stringify({userId,orgId,familyId,createdAt}),"EX",REFRESH_TTL_SECONDS)
         .set(`family:${familyId}`,newHash,"EX",REFRESH_TTL_SECONDS)
         .exec();
 
@@ -114,5 +117,5 @@ export async function rotateRefreshToken(oldToken:string):Promise<{userId:string
         throw new Error("Failed to rotate refresh session");
     }
 
-    return {userId,familyId,token};
+    return {userId,orgId,familyId,token};
 }

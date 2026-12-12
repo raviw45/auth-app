@@ -1,28 +1,28 @@
 import type { NextFunction, Request, Response } from "express";
-import { env } from "../config/env";
 import { AppError } from "../errors/AppError";
 
 const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 
-function originFromReferer(referer: string | undefined): string | undefined {
-    if (!referer) return undefined;
-    try {
-        return new URL(referer).origin;
-    } catch {
-        return undefined;
-    }
-}
-
+// Multi-tenant CSRF check: the page making a state-changing request must be served
+// from the very host this request was resolved for (auth host or a tenant host).
 export function verifyOrigin(req: Request, _res: Response, next: NextFunction) {
     if (SAFE_METHODS.has(req.method)) {
         return next(); // CSRF only matters for state-changing requests
     }
 
-    const origin = req.headers.origin ?? originFromReferer(req.headers.referer);
-
     // A real same-origin browser request always sends Origin or Referer.
-    // Missing both, or either one pointing elsewhere, is rejected the same way.
-    if (!origin || origin !== env.CLIENT_ORIGIN) {
+    // Missing both, malformed, or pointing at another host are all rejected the same way.
+    const source = req.headers.origin ?? req.headers.referer;
+    if (!source) return next(new AppError(403, "Invalid origin"));
+
+    let sourceHost: string;
+    try {
+        sourceHost = new URL(source).hostname;
+    } catch {
+        return next(new AppError(403, "Invalid origin"));
+    }
+
+    if (sourceHost !== req.hostname) {
         return next(new AppError(403, "Invalid origin"));
     }
 

@@ -1,3 +1,4 @@
+import { env } from "../../config/env";
 import { prisma } from "../../lib/prisma";
 import { Organization, OrgType } from "../../types/org";
 
@@ -66,4 +67,17 @@ if(!parentId){
     })
 
 
+}
+
+
+export async function resolvePrimaryHost(org:Organization):Promise<string>{
+   const verifiedDomain=await prisma.domain.findFirst({
+        where:{orgId:org.id,status:"VERIFIED"}
+    });
+   return verifiedDomain?.hostname ?? `${org.slug}.${env.APP_APEX}`;
+}
+
+export function buildOrigin(host: string): string {
+  const port = env.PUBLIC_PORT ? `:${env.PUBLIC_PORT}` : "";
+  return `${env.PUBLIC_SCHEME}://${host}${port}`;
 }

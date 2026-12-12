@@ -21,6 +21,11 @@ for (const name of ["DATABASE_URL", "REDIS_URL"] as const) {
 }
 
 beforeEach(async () => {
+  // Foreign-key order: children before parents
+  await prisma.membership.deleteMany();
+  await prisma.domain.deleteMany();
+  await prisma.branding.deleteMany();
+  await prisma.organization.deleteMany();
   await prisma.user.deleteMany();
   await redis.flushdb();
 });
